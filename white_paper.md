@@ -1,6 +1,6 @@
 # ZARIX Protocol Whitepaper
 
-**Version 1.00 | January 2026**
+**Version 1.01 | March 2026**
 
 ---
 
@@ -491,7 +491,11 @@ The Ecosystem Development Fund supports the entity responsible for protocol deve
 
 | Aspect | Description |
 |--------|-------------|
-| **Development Entity** | Registered business entity responsible for protocol operations |
+| **Development Entity** | ZARIX PROTOCOL INC. (Sociedad Anonima, Republic of Panama) |
+| **Mercantile Folio** | 155780464 |
+| **RUC** | 155780464-2-2026 |
+| **Date of Registration** | 27 Feb 2026 |
+| **Registered Domicile** | CALLE 55 ESTE, EDIFICIO SL55, PISO 21, OFICINA 3, PROVINCIA PANAMA |
 | **Developer Address** | Pre-designated wallet for receiving ecosystem development funds, published on-chain |
 | **Address Change** | Requires 80% supermajority + 48-hour timelock via governance |
 | **Transparency** | Every fund claim transaction publicly visible on-chain |
@@ -948,24 +952,28 @@ ZARIX governance operates on the principle of community sovereignty. With zero f
 | **Supermajority Threshold** | 80% | Required for critical changes |
 | **Min Voters (Standard)** | 25 unique wallets | Anti-whale protection for 60% proposals |
 | **Min Voters (Supermajority)** | 100 unique wallets | Anti-whale protection for 80% proposals |
+| **Min Voters (Upgrade)** | 150 unique wallets | Anti-whale protection for 85% upgrade proposals |
 | **Min Voting Power to Propose** | 500,000 Voting Power (default) | Prevents spam proposals |
+| **Min Network Staked for Execution** | 500,000 ZARIX | Ensures sufficient network participation before governance changes take effect |
 
 *Quorum is calculated as a percentage of total_network_staked (total tokens actively staked). The quorum percentage is governance-adjustable between 10% and 51%, with a default of 34%.*
 
 #### 8.2.1 Multi-Track Governance System
 
-ZARIX implements a multi-track governance system with two proposal categories that can run in parallel, based on international DAO standards (Uniswap, Compound, Aave, MakerDAO):
+ZARIX implements a multi-track governance system with three proposal categories that can run in parallel, based on international DAO standards (Uniswap, Compound, Aave, MakerDAO):
 
 | Category | Approval Required | Min Voters | Use Cases |
 |----------|-------------------|------------|-----------|
 | **Standard** | 60% | 25 wallets | Low-risk operations: min stake, claim period, LP gauges, ecosystem dev cap |
 | **Critical** | 80% | 100 wallets | High-risk controls: timelock, quorum, pause, governance access, economics, treasury, partnerships |
+| **Upgrade** | 85% | 150 wallets | Program upgrades (buffer + code hash verified on-chain) |
 
 **System Characteristics:**
 - Different proposal types don't block each other
 - One proposal per category at a time
 - Allows parallel governance for unrelated topics
 - Critical changes require broader community consensus (80% supermajority)
+- Upgrade changes require highest threshold (85% supermajority)
 - Emergency controls (pause), governance rules (quorum, timelock), and access control (min voting power) all require Critical category
 
 #### 8.2.2 Proposal Creation Requirements
@@ -993,6 +1001,7 @@ To prevent large token holders from dominating governance decisions, ZARIX imple
 |--------------|-------------------|-------------------|---------|
 | **Standard** | 60% | 25 wallets | Prevents small groups from passing routine changes |
 | **Supermajority** | 80% | 100 wallets | Critical changes require broad community consensus |
+| **Upgrade** | 85% | 150 wallets | Program upgrades require broadest community consensus |
 
 ### 8.3 Voting Eligibility
 
@@ -1052,23 +1061,37 @@ The following are outside governance scope and cannot be modified:
 ### 8.6 Proposal Lifecycle
 
 ```
-┌─────────────┐    ┌─────────────┐    ┌─────────────┐    ┌─────────────┐
-│  Draft      │───►│  Active     │───►│  Succeeded  │───►│  Executed   │
-│  Proposal   │    │  Voting     │    │  (Timelock) │    │             │
-└─────────────┘    └─────────────┘    └─────────────┘    └─────────────┘
-                          │                                      
-                          ▼                                      
-                   ┌─────────────┐                               
-                   │  Defeated   │                               
-                   │  (Failed)   │                               
-                   └─────────────┘                               
-                          │                                      
+┌─────────────┐    ┌─────────────┐    ┌──────────────────┐    ┌─────────────┐
+│  Draft      │───►│  Active     │───►│  Succeeded       │───►│  Executed   │
+│  Proposal   │    │  Voting     │    │  (Challenge       │    │             │
+└─────────────┘    └──────┬──────┘    │   Window /        │    └─────────────┘
+                          │           │   Timelock)       │
+                          │           └────────┬─────────┘
+                          │                    │
+                          ▼                    ▼
+                   ┌─────────────┐    ┌──────────────────┐
+                   │  Defeated   │    │  Vetoed          │
+                   │  (Failed)   │    │  (Community      │
+                   └─────────────┘    │   Override)      │
+                          │           └──────────────────┘
                           ▼                                      
                    ┌─────────────┐                               
                    │  Expired    │                               
                    │  (14 Days)  │                               
                    └─────────────┘                               
 ```
+
+**Proposal States:**
+
+| State | Description |
+|-------|-------------|
+| **Draft** | Proposal submitted via `ProposeChange` instruction |
+| **Active Voting** | Community voting in progress (YES/NO votes accepted) |
+| **Succeeded (Challenge Window)** | Approval threshold met, timelock started — community can still vote NO to veto |
+| **Vetoed** | Community override — enough NO votes accumulated during challenge window to defeat the proposal |
+| **Defeated** | Approval threshold not met during voting period |
+| **Expired** | 14-day limit reached without execution |
+| **Executed** | Timelock passed, proposal changes applied on-chain |
 
 #### 8.6.1 Proposal Expiry Mechanism
 
@@ -1077,14 +1100,43 @@ To prevent proposals from getting permanently stuck (e.g., if the proposer loses
 | Parameter | Value |
 |-----------|-------|
 | **Expiry Period** | 14 Days from proposal creation |
-| **Condition** | Proposal has not achieved quorum |
-| **Who Can Cancel** | Any user with sufficient voting power to create proposals |
+| **Who Can Cancel** | Proposer (always), or any user with sufficient voting power (after expiry) |
+| **Auto-Cleanup** | Expired proposals are automatically cleaned up if an execute attempt is made |
 
 **Expiry Rules:**
-- Proposals that do not achieve quorum within 14 days can be cancelled by any eligible user
-- The proposer can always cancel their own pending proposal
-- Once a proposal achieves quorum, it cannot be cancelled via expiry
-- This prevents governance from being blocked by abandoned proposals
+- After 14 days, any user with minimum voting power to propose can cancel the expired proposal, **regardless of quorum status**
+- The proposer can cancel their own non-expired proposal (unless quorum has been reached)
+- The proposer can always cancel their own expired proposal, even if quorum was reached
+- If an execute attempt is made on an expired proposal, the proposal slot is automatically cleaned up
+- This prevents governance from being permanently blocked by abandoned or stuck proposals
+
+#### 8.6.2 Community Veto (Challenge Window)
+
+The timelock period (see Section 8.2) doubles as a **Challenge Window**. During this period, community members can continue casting NO votes via the standard `RejectProposal` instruction. If accumulated NO votes exceed the category's rejection threshold, the proposal is automatically defeated and its slot is cleared for new submissions.
+
+**Rejection Threshold:**
+A proposal is vetoed when NO votes make it mathematically impossible to maintain the required approval ratio. The rejection threshold is derived from the category's approval threshold (see Section 8.2.1):
+
+| Category | Rejection Threshold |
+|----------|-------------------|
+| **Standard** | NO votes > 40% of total voted (cannot maintain 60% approval) |
+| **Critical** | NO votes > 20% of total voted (cannot maintain 80% approval) |
+| **Upgrade** | NO votes > 15% of total voted (cannot maintain 85% approval) |
+
+Early rejection activates only after at least half the category's minimum voter count has participated, preventing premature veto by a small group.
+
+**On Veto:**
+- Proposal marked inactive, data cleared, slot freed immediately
+- Execution becomes impossible
+- No admin, guardian, or multisig involvement — purely on-chain math
+
+**Example (Standard Proposal):**
+
+| Step | Votes For | Votes Against | Total Voted | Approval % | Result |
+|------|-----------|---------------|-------------|-----------|--------|
+| Initial approval | 6,400 VP | 0 VP | 6,400 VP | 100% | Timelock starts |
+| During challenge window | 6,400 VP | 200 VP | 6,600 VP | 97% | Approved |
+| More NO votes arrive | 6,400 VP | 12,200 VP | 18,600 VP | 34% | **Vetoed** |
 
 ### 8.7 Community-Controlled Parameters
 
@@ -1136,7 +1188,7 @@ LP lock multipliers range from 1.0x (no lock) to 2.0x (365-day lock) by default.
 | **Bounds Checking** | Values must be within allowed ranges |
 | **Non-Decreasing** | Multipliers must increase with lock duration |
 | **Supermajority** | 80% approval required for all parameter changes |
-| **Min Voters** | 100 unique wallets required for supermajority proposals |
+| **Min Voters** | 100 unique wallets for supermajority, 150 for upgrade proposals |
 
 #### 8.7.6 Immutable Parameters
 
@@ -1243,7 +1295,7 @@ All protocol changes must follow the governance process:
 1. Submit proposal via `ProposeChange` instruction
 2. Community voting period (quorum + approval threshold required)
 3. Timelock execution delay (48 hours standard)
-4. On-chain execution via `ExecuteProposal`
+4. On-chain execution via `ExecuteProposal` (requires minimum 500,000 ZARIX total network staked)
 
 ### 10.3 Program Upgrade Process
 
@@ -1277,6 +1329,25 @@ All protocol changes must follow the governance process:
 
 **Governance UI:** ZARIX provides a built-in governance interface at `/governance/upgrades`.
 
+#### 10.3.1 Code Hash Verification
+
+Every program upgrade is cryptographically verified on-chain. The proposal includes both the buffer address and a SHA-256 code hash of the compiled binary. At execution time, the on-chain program validates that the submitted buffer and code hash match exactly what the community approved — ensuring no code can be altered between vote and deployment.
+
+```
+UPGRADE VERIFICATION FLOW:
+  Developer publishes source code → Community reviews on GitHub
+  → Developer builds binary & computes SHA-256 hash
+  → UpgradeProgram proposal submitted (buffer + code_hash)
+  → Community votes (85% supermajority, 150 voters, quorum)
+  → Timelock period → On-chain verification → Program upgraded
+```
+
+**Security Properties:**
+- **Trustless verification:** The on-chain program enforces that the deployed code matches the community-approved hash
+- **No individual upgrade authority:** No wallet — including the original deployer — holds upgrade power; only the governance PDA can authorize upgrades
+- **Full transparency:** Source code is publicly available for review before any vote
+- **Immutable approval:** Once a proposal passes, the buffer and hash are locked — no substitution is possible
+
 ### 10.4 Emergency Pause (Governance Only)
 
 ZARIX implements community-controlled emergency procedures:
@@ -1306,7 +1377,9 @@ ZARIX PROTOCOL EMERGENCY FLOW:
 | **Critical Approval** | 80% | For high-risk controls: timelock, quorum, pause, governance access, economics, treasury |
 | **Standard Min Voters** | 25 | Anti-whale protection |
 | **Critical Min Voters** | 100 | Broader consensus required |
+| **Upgrade Min Voters** | 150 | Broadest consensus for program upgrades |
 | **Timelock** | 48 hours | Review period before execution |
+| **Min Network Staked** | 500,000 ZARIX | Execution gate — proposals can't execute below this threshold |
 
 ### 10.6 Security Audits
 
@@ -1563,7 +1636,7 @@ Monthly Release = Total Ecosystem Development Fund ÷ 120 months
 | **Allocation Accrual Cap** | 10-year maximum period for allocation accumulation after lock period ends |
 | **Pool Depletion** | State when distribution pool approaches governance reserve threshold |
 | **Supermajority** | 80% approval threshold required for critical governance changes (requires 100 unique voters) |
-| **Min Voters** | Anti-whale protection requiring minimum unique wallets (25 for standard, 100 for supermajority) |
+| **Min Voters** | Anti-whale protection requiring minimum unique wallets (25 for standard, 100 for supermajority, 150 for upgrade) |
 | **Community-Controlled Parameters** | Protocol settings adjustable via governance vote (ratio, multipliers, min stake) |
 | **Epoch** | 24-hour time period used for fair allocation calculation and stake activation |
 | **Epoch Snapshot** | Historical record of total_network_staked at each epoch boundary |
@@ -1660,12 +1733,26 @@ Disputes are addressed through:
 
 | Resource | Link |
 |----------|------|
-| Website | Coming Soon |
+| Website | https://zarix.com |
 | Documentation | Coming Soon |
 | GitHub | https://github.com/zarix-protocol/zarix |
-| Twitter/X | Coming Soon |
-| Discord | Coming Soon |
+| Twitter/X | https://x.com/ZarixProtocol |
+| Discord | https://discord.gg/zarixprotocol |
 | Token Contract | Published upon launch |
+
+### 15.8 Corporate Registration Notice
+
+The protocol development entity is registered and active in the Republic of Panama based on official registry records.
+
+| Field | Value |
+|-------|-------|
+| Legal Entity Name | ZARIX PROTOCOL INC. |
+| Entity Type | Sociedad Anonima |
+| Registry Status | VIGENTE (Active) |
+| Mercantile Folio | 155780464 |
+| RUC | 155780464-2-2026 |
+| Registration Date | 27 Feb 2026 |
+| Registered Domicile | CALLE 55 ESTE, EDIFICIO SL55, PISO 21, OFICINA 3, PROVINCIA PANAMA |
 
 ---
 
