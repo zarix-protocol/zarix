@@ -1,6 +1,6 @@
 # ZARIX Protocol Whitepaper
 
-**Version 1.01 | March 2026**
+**Version 1.03 | March 2026**
 
 ---
 
@@ -39,7 +39,7 @@ ZARIX is a fixed-supply utility token powering a community-governed ecosystem on
 | Attribute | Specification |
 |-----------|---------------|
 | **Total Supply** | 150,000,000 ZARIX (Fixed, Immutable) |
-| **Community Airdrop** | 30,000,000 ZARIX (20%) - Wallet-Based Distribution |
+| **Community Airdrop** | 30,000,000 ZARIX (20%) - Verified Distribution |
 | **Treasury Fund** | 20,000,000 ZARIX (13.33%) - Ecosystem Development + Partnerships |
 | **Network Participation Pool** | 100,000,000 ZARIX (66.67%) |
 | **Blockchain** | Solana (SPL Token Standard) |
@@ -56,7 +56,7 @@ ZARIX is a fixed-supply utility token powering a community-governed ecosystem on
 | **Unminted Treasury** | 20M treasury tokens remain unminted until governance-approved release |
 | **Extended Distribution** | Network participation allocations distributed over ~88+ years |
 | **On-Chain Transparency** | All allocations and fund movements verifiable on-chain |
-| **Community Airdrop** | 30M tokens distributed to eligible wallets |
+| **Community Airdrop** | 30M tokens distributed to verified eligible wallets |
 | **Community-Led Liquidity** | Liquidity provided by token holders, not protocol |
 
 ### 1.3 Token Functions
@@ -144,7 +144,7 @@ Program Derived Address (PDA) vaults provide cryptographic security guarantees:
 | **Programmatic Access** | Funds move exclusively through audited smart contract logic |
 | **Governance-Controlled** | Critical vault operations require 80% supermajority approval |
 | **Timelock Protection** | Configurable delay between approval and execution |
-| **Atomic Transactions** | All operations execute in single transaction |
+| **Governance-Secured Execution** | Operations execute through governance approval with replay protection |
 
 ---
 
@@ -154,7 +154,7 @@ Program Derived Address (PDA) vaults provide cryptographic security guarantees:
 
 | Category | Tokens | % of Supply | Status |
 |----------|--------|-------------|--------|
-| **Community Airdrop** | 30,000,000 | 20% | On-Demand Mint (Wallet-Based) |
+| **Community Airdrop** | 30,000,000 | 20% | On-Demand Mint (Backend-Verified) |
 | **Treasury Fund** | 20,000,000 | 13.33% | Unminted - Governance Controlled |
 | ├─ Ecosystem Development Fund | 10,000,000 | 6.67% | Monthly cap 0-100K, auto-release |
 | └─ Partnership Budget | 10,000,000 | 6.67% | Per-deal governance vote |
@@ -181,9 +181,9 @@ Year 0 ────────────────────────�
 
 ### 3.3 Community Airdrop Distribution
 
-The 30M Community Airdrop is distributed based on wallet eligibility using a tier-based system:
+The 30M Community Airdrop is distributed using a backend-verified eligibility model with Ed25519 cryptographic signature authorization. Each claim is individually verified and signed in real-time.
 
-#### 3.3.1 Eligibility Tiers
+#### 3.3.1 Allocation Tiers
 
 | Tier | SOL Balance Required | Allocation per Wallet | Label |
 |------|---------------------|----------------------|-------|
@@ -191,6 +191,8 @@ The 30M Community Airdrop is distributed based on wallet eligibility using a tie
 | **Tier 2** | ≥ 0.25 SOL | 25,000 ZARIX | Silver |
 | **Tier 3** | ≥ 0.50 SOL | 50,000 ZARIX | Gold |
 | **Tier 4** | ≥ 1.00 SOL | 100,000 ZARIX | Diamond |
+
+Tier assignments are fixed on-chain per tier. The backend determines which tier each wallet qualifies for based on eligibility assessment.
 
 #### 3.3.2 Eligibility Requirements
 
@@ -203,7 +205,7 @@ The 30M Community Airdrop is distributed based on wallet eligibility using a tie
 
 #### 3.3.3 Scoring Criteria
 
-The eligibility scoring system evaluates wallets based on multiple factors to identify genuine Solana ecosystem participants while filtering out bots and sybil attacks.
+The backend verification service evaluates wallets based on multiple factors to identify genuine Solana ecosystem participants while filtering out bots and sybil attacks.
 
 **Positive Factors (increase score):**
 - Wallet funding source (CEX-funded wallets indicate real users)
@@ -221,7 +223,19 @@ The eligibility scoring system evaluates wallets based on multiple factors to id
 
 > **Note:** Exact scoring weights and thresholds are kept confidential to prevent gaming of the system. The algorithm is designed to identify genuine long-term Solana ecosystem participants.
 
-#### 3.3.4 Claim Process
+#### 3.3.4 Verification Model
+
+Eligibility is assessed in real-time by the backend verification service. Upon passing the requirements above, the service issues a cryptographically signed authorization that the on-chain program validates.
+
+| Component | Description |
+|-----------|-------------|
+| **Verification Model** | Ed25519 backend-signed authorization |
+| **Eligibility Assessment** | Real-time evaluation by backend service |
+| **Anti-Sybil Measures** | Behavioral analysis, activity scoring, cluster detection |
+| **One Claim Per Wallet** | Enforced on-chain via claim record PDA |
+| **Signature Expiry** | Each authorization includes a time-bound expiry |
+
+#### 3.3.5 Claim Process
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────┐
@@ -231,24 +245,34 @@ The eligibility scoring system evaluates wallets based on multiple factors to id
 │  1. Connect Wallet                                                      │
 │          │                                                               │
 │          ▼                                                               │
-│  2. Eligibility Check (SOL balance + wallet age + score)                │
+│  2. Backend Eligibility Verification                                    │
+│     (wallet age, activity, SOL balance, anti-sybil scoring)             │
 │          │                                                               │
 │          ▼                                                               │
-│  3. Tier Assignment (Bronze/Silver/Gold/Diamond)                        │
+│  3. Tier Assignment + Ed25519 Signature Issued                          │
+│     (program_id + claimer + tier + amount + expiry signed by authority)  │
 │          │                                                               │
 │          ▼                                                               │
-│  4. Merkle Proof Generation                                             │
+│  4. On-Chain Claim Transaction                                          │
+│     (Ed25519 precompile verifies signature before program execution)    │
 │          │                                                               │
 │          ▼                                                               │
-│  5. On-Chain Claim Transaction                                          │
-│          │                                                               │
-│          ▼                                                               │
-│  6. Tokens Minted Directly to Wallet                                    │
+│  5. Tokens Minted Directly to Wallet                                    │
 │                                                                          │
 └─────────────────────────────────────────────────────────────────────────┘
 ```
 
-#### 3.3.5 Claim Window
+#### 3.3.6 Signature Security Model
+
+| Parameter | Value |
+|-----------|-------|
+| **Signing Algorithm** | Ed25519 |
+| **Message Format** | `program_id (32B) + claimer (32B) + tier (1B) + amount (8B) + expiry_ts (8B)` |
+| **Verification** | Solana Ed25519 precompile (native instruction) |
+| **Authority** | Backend signing key set at airdrop initialization |
+| **Domain Separation** | Program ID bound — signatures are non-transferable across programs |
+
+#### 3.3.7 Claim Window
 
 | Parameter | Value |
 |-----------|-------|
@@ -261,7 +285,7 @@ The eligibility scoring system evaluates wallets based on multiple factors to id
 | Mechanism | Description |
 |-----------|-------------|
 | **No Founder Allocation** | Zero tokens allocated to founders |
-| **Community Airdrop** | 30M tokens distributed to eligible wallets via on-demand minting |
+| **Community Airdrop** | 30M tokens distributed to backend-verified eligible wallets via on-demand minting |
 | **Unclaimed = Burned** | Unclaimed airdrop tokens are never minted (effectively burned) |
 | **Unminted Treasury** | 20M treasury tokens cannot be accessed until governance approval |
 | **Community Distribution** | Network Participation Pool (66.67%) distributed to active ecosystem participants |
@@ -538,7 +562,7 @@ All allocations are distributed from a fixed, pre-allocated pool of tokens to ac
 | **LP Allocations** | 5,000 ZARIX (25%) | Distributed to liquidity providers supporting ecosystem trading |
 | **Total Daily** | 20,000 ZARIX (100%) | Combined network participation allocations |
 
-*The distribution ratio between stakers and LPs is community-controlled via governance (requires 80% supermajority). Total daily allocation (20,000 ZARIX) is fixed. The community can adjust the staker percentage between 50-75%, and transfer tokens between pools.*
+*The distribution ratio between stakers and LPs is community-controlled via governance (requires 80% supermajority). Total daily allocation (20,000 ZARIX) is fixed. The community can adjust the staker percentage between 50-75%, which changes how future daily allocations are split between the two streams.*
 
 ### 7.3 Distribution Schedule
 
@@ -645,15 +669,16 @@ LP allocations are distributed to participants who provide liquidity to ZARIX tr
 #### 7.5.2 LP Allocation Calculation
 
 ```
-Your Daily LP Allocation = (Your LP Tokens in Gauge ÷ Total LP Tokens in Gauge) × Daily LP Pool × Lock Weight
+Your Daily LP Allocation = (Your Weighted LP ÷ Global Total Weighted LP) × Daily LP Pool
 ```
 
+LP allocations are distributed across all authorized gauges from a single global pool. All stakers across all gauges compete for the same daily allocation based on their weighted LP share.
+
 **Example (Phase A - No Lock):**
-- Your LP tokens staked: 50,000 LP
-- Total LP tokens in gauge: 1,000,000 LP
+- Your LP tokens staked: 50,000 LP (1.0x weight = 50,000 effective)
+- Global total weighted LP across all gauges: 1,000,000
 - Daily LP pool: 5,000 ZARIX
-- Lock weight: 1.0x (no lock)
-- Your daily allocation: (50,000 ÷ 1,000,000) × 5,000 × 1.0 = **250 ZARIX**
+- Your daily allocation: (50,000 ÷ 1,000,000) × 5,000 = **250 ZARIX**
 
 #### 7.5.3 LP Lock Weight System
 
@@ -670,10 +695,10 @@ LP allocation weight is determined by lock duration commitment. Longer lock peri
 │                                                                          │
 │  Daily LP Pool: 5,000 ZARIX (FIXED)                                     │
 │                                                                          │
-│  User A: 50,000 LP × 2.0x (365-day lock) = 100,000 "effective LP"      │
-│  User B: 50,000 LP × 1.0x (no lock)      =  50,000 "effective LP"      │
+│  User A: 50,000 LP × 2.0x (365-day lock) = 100,000 weighted LP          │
+│  User B: 50,000 LP × 1.0x (no lock)      =  50,000 weighted LP          │
 │  ───────────────────────────────────────────────────────────────────    │
-│  Total Effective LP in Pool              = 150,000 "effective LP"      │
+│  Global Total Weighted LP                 = 150,000 weighted LP          │
 │                                                                          │
 │  User A allocation = (100,000 ÷ 150,000) × 5,000 = 3,333 ZARIX         │
 │  User B allocation = ( 50,000 ÷ 150,000) × 5,000 = 1,667 ZARIX         │
@@ -913,9 +938,9 @@ To ensure governance continuity as the distribution pool depletes, ZARIX impleme
 │                                                                          │
 │  TIER 3: EMERGENCY (Pool < 1,000,000 ZARIX)                             │
 │  ══════════════════════════════════════════                             │
-│  🚨 Emergency proposals only                                            │
-│  🚨 Community votes on pool refill from Ecosystem Development Fund      │
-│                                                                          │
+│  🚨 All allocation claims and new stakes remain paused                   │
+│  🚨 Governance remains active for emergency decisions                    │
+│  ✅ Principal unstake permitted                                          │
 └─────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -948,7 +973,7 @@ ZARIX governance operates on the principle of community sovereignty. With zero f
 | **Quorum** | 34% of total staked supply (default, governance adjustable 10%-51%) OR 100,000 VP (whichever is higher) | Minimum participation for valid vote |
 | **Approval Threshold** | 60% | Required "Yes" votes for passage |
 | **Execution Timelock** | 48 Hours | Review period before implementation |
-| **Emergency Timelock** | 24 Hours | For critical security responses |
+| **Emergency Timelock** | 0 Hours (Pause) / 24 Hours (Unpause) | Asymmetric: immediate emergency stop, delayed resumption |
 | **Supermajority Threshold** | 80% | Required for critical changes |
 | **Min Voters (Standard)** | 25 unique wallets | Anti-whale protection for 60% proposals |
 | **Min Voters (Supermajority)** | 100 unique wallets | Anti-whale protection for 80% proposals |
@@ -1034,7 +1059,7 @@ High-risk governance controls, economics, and emergency powers based on internat
 |-------------|-------------|----------------|
 | **UpdateTimelock** | Adjust execution timelock (24 hours - 7 days) | Security window change - lower timelock enables faster attack execution |
 | **UpdateQuorum** | Adjust quorum percentage (10% - 51%, default 34%) | Self-referential governance rule change |
-| **SetPause** | Pause/unpause protocol | Emergency freeze capability - complete protocol control |
+| **SetPause** | Pause/unpause protocol | Emergency freeze capability — pause executes immediately after vote, unpause requires 24-hour timelock |
 | **UpdateMinVotingPowerToPropose** | Adjust proposal threshold (100K - 1M VP) | Governance access control - can exclude/include voters |
 | **UpdateAllocationRatio** | Adjust staker/LP ratio (50-75% for stakers) | Direct financial impact on all participants |
 | **UpdateVotingMultipliers** | Adjust voting power multipliers (1.0x - 10.0x) | Voting power economics change |
@@ -1318,9 +1343,9 @@ All protocol changes must follow the governance process:
 │          ↓                                                               │
 │  Create upgrade proposal on ZARIX Governance UI                          │
 │          ↓                                                               │
-│  Community votes (60% approval required)                                 │
+│  Community votes (85% supermajority required, 150 minimum voters)        │
 │          ↓                                                               │
-│  Wait for timelock period (48 hours)                                     │
+│  Wait for timelock period (7 days)                                       │
 │          ↓                                                               │
 │  Execute proposal → Program upgraded!                                    │
 │                                                                          │
@@ -1350,24 +1375,24 @@ UPGRADE VERIFICATION FLOW:
 
 ### 10.4 Emergency Pause (Governance Only)
 
-ZARIX implements community-controlled emergency procedures:
+ZARIX implements community-controlled emergency procedures with an asymmetric timelock design:
 
 ```
 ZARIX PROTOCOL EMERGENCY FLOW:
-  Issue detected → Submit SetPause proposal → Community votes → Execute
+  Pause:   Issue detected → Submit SetPause proposal → Community votes (80%) → Immediate execution
+  Unpause: Submit SetPause proposal → Community votes (80%) → 24-hour timelock → Protocol resumes
 ```
 
 **Design Rationale:**
-- Prevents single point of failure
-- Ensures community consent for all actions
-- Maintains operational independence
-- Complete decentralization from protocol launch
+- **Immediate Pause:** When the protocol is under attack, every second counts. Requiring a timelock before pausing would leave the protocol exposed during an active exploit. Pause executes immediately upon governance approval (0-second timelock).
+- **Delayed Unpause:** To prevent premature resumption before a vulnerability is fully resolved, unpausing requires a 24-hour timelock after governance approval. This ensures the community has time to verify that the underlying issue has been addressed.
+- **Community Consent:** Both pause and unpause require 80% supermajority with 100 minimum unique voters (Critical category).
 
 **How Emergency Situations Are Handled:**
-1. Anyone can submit `SetPause { paused: true }` governance proposal
-2. Community votes (expedited voting can be enabled)
-3. After approval and timelock, protocol pauses
-4. Same process to unpause
+1. Anyone with sufficient voting power submits a `SetPause { paused: true }` governance proposal
+2. Community votes under Critical category (80% supermajority, 100 minimum voters)
+3. Upon approval, protocol pauses immediately (no timelock)
+4. To unpause: separate `SetPause { paused: false }` proposal → vote → 24-hour timelock → execution
 
 ### 10.5 Key Governance Parameters
 
@@ -1378,7 +1403,7 @@ ZARIX PROTOCOL EMERGENCY FLOW:
 | **Standard Min Voters** | 25 | Anti-whale protection |
 | **Critical Min Voters** | 100 | Broader consensus required |
 | **Upgrade Min Voters** | 150 | Broadest consensus for program upgrades |
-| **Timelock** | 48 hours | Review period before execution |
+| **Timelock** | 48 hours (standard) / 0 hours (pause) / 24 hours (unpause) | Review period before execution (asymmetric for emergency operations) |
 | **Min Network Staked** | 500,000 ZARIX | Execution gate — proposals can't execute below this threshold |
 
 ### 10.6 Security Audits
@@ -1588,7 +1613,7 @@ Monthly Release = Total Ecosystem Development Fund ÷ 120 months
 |--------------|--------|------------|--------|------------|-------------------|
 | > 3,750,000 ZARIX | Tier 1: Healthy | ✅ Permitted | ✅ Permitted | ✅ Active | ✅ Permitted |
 | 1M - 3.75M ZARIX | Tier 2: Reserve Mode | ❌ Paused | ❌ Paused | ✅ Active | ✅ Permitted |
-| < 1,000,000 ZARIX | Tier 3: Emergency | ❌ Paused | ❌ Paused | Emergency Only | ✅ Permitted |
+| < 1,000,000 ZARIX | Tier 3: Emergency | ❌ Paused | ❌ Paused | ✅ Active | ✅ Permitted |
 
 #### F.3 Principal Protection Enforcement
 
@@ -1606,7 +1631,7 @@ Monthly Release = Total Ecosystem Development Fund ÷ 120 months
 | Term | Definition |
 |------|------------|
 | **Allocation Rate** | Variable distribution rate based on total stake participation; not a guaranteed return and subject to halving schedule |
-| **Community Airdrop** | Wallet-based token distribution (30M ZARIX) via on-demand minting; unclaimed tokens never minted |
+| **Community Airdrop** | Backend-verified token distribution (30M ZARIX) via Ed25519 signed authorization and on-demand minting; unclaimed tokens never minted |
 | **Community-Led Liquidity** | Liquidity provided by token holders on DEXs, not by protocol |
 | **Community Genesis Phase** | Initial protocol phase where all market infrastructure is created organically by community members |
 | **Community-Created Markets** | Trading pools and markets established voluntarily by token holders, not by the protocol |
