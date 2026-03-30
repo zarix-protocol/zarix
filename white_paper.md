@@ -1,6 +1,6 @@
 # ZARIX Protocol Whitepaper
 
-**Version 1.03 | March 2026**
+**Version 1.04 | March 2026**
 
 ---
 
@@ -198,7 +198,7 @@ Tier assignments are fixed on-chain per tier. The backend determines which tier 
 
 | Requirement | Description |
 |-------------|-------------|
-| **Minimum Wallet Age** | 90 days (wallet must exist for at least 90 days) |
+| **Minimum Wallet Age** | 60 days (wallet must exist for at least 60 days) |
 | **Minimum Score** | 60/100 (based on wallet activity analysis) |
 | **SOL Balance** | Must meet tier threshold at time of claim |
 | **One Claim Per Wallet** | Each wallet can only claim once |
